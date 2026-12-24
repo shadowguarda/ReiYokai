@@ -1,6 +1,11 @@
 package reikai.presentation.glass
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -14,18 +19,19 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +51,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.draw.zIndex
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -54,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.min
 import reikai.domain.library.ContentType
+import dev.chrisbanes.haze.HazeState
 
 /**
  * Detached floating navigation dock: a stretched, spring-driven glass capsule plus a separate
@@ -68,6 +77,7 @@ fun LiquidNavBar(
     modifier: Modifier = Modifier,
     selectedContentType: ContentType = ContentType.ALL,
     onModeSelected: ((ContentType) -> Unit)? = null,
+    hazeState: HazeState? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -99,7 +109,7 @@ fun LiquidNavBar(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .liquidGlass(RoundedCornerShape(32.dp))
+                .liquidGlass(RoundedCornerShape(32.dp), hazeState = hazeState)
                 .padding(4.dp)
                 .drawBehind {
                     if (itemCount == 0 || selectedIndex < 0) return@drawBehind
@@ -156,7 +166,7 @@ fun LiquidNavBar(
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .liquidGlass(CircleShape)
+                    .liquidGlass(CircleShape, hazeState = hazeState)
                     .selectable(
                         selected = menuExpanded,
                         onClick = { menuExpanded = !menuExpanded },
@@ -170,36 +180,54 @@ fun LiquidNavBar(
                     style = MaterialTheme.typography.titleLarge,
                 )
             }
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false },
+            AnimatedVisibility(
+                visible = menuExpanded,
                 modifier = Modifier
-                    .liquidGlass(RoundedCornerShape(20.dp))
-                    .padding(vertical = 4.dp),
+                    .align(Alignment.BottomEnd)
+                    .offset(y = (-66).dp)
+                    .zIndex(3f),
+                enter = scaleIn(
+                    initialScale = 0.88f,
+                    transformOrigin = TransformOrigin(1f, 1f),
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
+                ) + fadeIn(),
+                exit = scaleOut(
+                    targetScale = 0.94f,
+                    transformOrigin = TransformOrigin(1f, 1f),
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
+                ) + fadeOut(),
             ) {
-                listOf(
-                    ContentType.ALL to "All",
-                    ContentType.MANGA to "Manga",
-                    ContentType.NOVELS to "Novels",
-                ).forEach { (type, label) ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = label,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        },
-                        trailingIcon = {
+                Column(
+                    modifier = Modifier
+                        .width(148.dp)
+                        .liquidGlass(RoundedCornerShape(20.dp), hazeState = hazeState)
+                        .padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    listOf(
+                        ContentType.ALL to "All",
+                        ContentType.MANGA to "Manga",
+                        ContentType.NOVELS to "Novels",
+                    ).forEach { (type, label) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(13.dp))
+                                .clickable {
+                                    menuExpanded = false
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onModeSelected?.invoke(type)
+                                }
+                                .padding(horizontal = 12.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(text = label, color = palette.content)
                             if (type == selectedContentType) {
                                 Text("✓", color = MaterialTheme.colorScheme.primary)
                             }
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onModeSelected?.invoke(type)
-                        },
-                    )
+                        }
+                    }
                 }
             }
         }
@@ -219,7 +247,7 @@ fun RowScope.LiquidNavItem(
     val haptics = LocalHapticFeedback.current
     val scale by animateFloatAsState(
         targetValue = if (selected && !reduceEffects) 1.12f else 1f,
-        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
         label = "navIconScale",
     )
     val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
