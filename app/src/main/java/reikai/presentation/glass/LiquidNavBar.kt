@@ -75,15 +75,15 @@ fun LiquidNavBar(
     val target = selectedIndex.coerceAtLeast(0).toFloat()
     val lead by animateFloatAsState(
         targetValue = target,
-        animationSpec = if (reduceEffects) snap() else spring(0.68f, Spring.StiffnessMediumLow),
+        animationSpec = if (reduceEffects) snap() else spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
         label = "navIndicatorLead",
     )
     val trail by animateFloatAsState(
         targetValue = target,
-        animationSpec = if (reduceEffects) snap() else spring(0.82f, Spring.StiffnessLow),
+        animationSpec = if (reduceEffects) snap() else spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
         label = "navIndicatorTrail",
     )
-    val lensTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
+    val palette = glassPalette()\n    val lensTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
 
     Row(
         modifier = modifier
@@ -129,14 +129,14 @@ fun LiquidNavBar(
                         cornerRadius = radius,
                     )
                     drawRoundRect(
-                        color = Color.White.copy(alpha = 0.22f),
+                        color = palette.border,
                         topLeft = topLeft,
                         size = lensSize,
                         cornerRadius = radius,
                         style = Stroke(width = 1.dp.toPx()),
                     )
                     drawLine(
-                        color = Color.White.copy(alpha = 0.18f),
+                        color = palette.border,
                         start = Offset(left + size.height * 0.45f, 1.dp.toPx()),
                         end = Offset(left + width - size.height * 0.45f, 1.dp.toPx()),
                         strokeWidth = 1.dp.toPx(),
@@ -165,7 +165,7 @@ fun LiquidNavBar(
             ) {
                 Text(
                     text = "☰",
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = palette.content,
                     style = MaterialTheme.typography.titleLarge,
                 )
             }
@@ -173,7 +173,7 @@ fun LiquidNavBar(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false },
                 modifier = Modifier
-                    .liquidGlass(RoundedCornerShape(20.dp), fill = Color(0xF016161C))
+                    .liquidGlass(RoundedCornerShape(20.dp))
                     .padding(vertical = 4.dp),
             ) {
                 listOf(
