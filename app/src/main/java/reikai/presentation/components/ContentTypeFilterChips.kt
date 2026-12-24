@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import reikai.presentation.glass.glassPalette
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -48,7 +49,7 @@ fun ContentTypeFilterChips(
     badges: Map<ContentType, Int> = emptyMap(),
 ) {
     if (types.isEmpty()) return
-    val selectedIndex = types.indexOf(selected).coerceAtLeast(0)
+    val selectedIndex = types.indexOf(selected).coerceAtLeast(0)\n    val glass = glassPalette()
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
@@ -87,7 +88,7 @@ fun ContentTypeFilterChips(
                             ),
                         ),
                     )
-                    .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(16.dp)),
+                    .border(1.dp, glass.border, RoundedCornerShape(16.dp)),
             )
             Row(
                 modifier = Modifier.fillMaxWidth().fillMaxHeight(),
@@ -109,7 +110,7 @@ fun ContentTypeFilterChips(
                     ) {
                         Text(
                             text = stringResource(type.labelRes),
-                            color = if (isSelected) Color.White else Color(0xFFAAAAB8),
+                            color = if (isSelected) glass.content else glass.contentSecondary,
                             fontSize = 13.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                             maxLines = 1,
