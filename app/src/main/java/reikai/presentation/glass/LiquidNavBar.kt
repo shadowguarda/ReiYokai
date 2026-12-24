@@ -17,17 +17,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.spacedBy
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -47,10 +54,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.min
+import reikai.domain.library.ContentType
 
 /**
- * Floating capsule bottom bar with one indicator that slides between tabs. Its two edges follow the
- * selection on springs of different stiffness, which is what stretches it while it moves.
+ * Detached floating navigation dock: a stretched, spring-driven glass capsule plus a separate
+ * circular mode button. The capsule draws its moving lens in the draw phase to avoid per-frame
+ * composition work.
  */
 @Composable
 fun LiquidNavBar(
@@ -58,77 +67,138 @@ fun LiquidNavBar(
     selectedIndex: Int,
     reduceEffects: Boolean,
     modifier: Modifier = Modifier,
+    onModeSelected: ((ContentType) -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
     val target = selectedIndex.coerceAtLeast(0).toFloat()
-    val lead = animateFloatAsState(
+    val lead by animateFloatAsState(
         targetValue = target,
-        animationSpec = if (reduceEffects) snap() else spring(0.72f, Spring.StiffnessMediumLow),
+        animationSpec = if (reduceEffects) snap() else spring(0.68f, Spring.StiffnessMediumLow),
         label = "navIndicatorLead",
     )
-    val trail = animateFloatAsState(
+    val trail by animateFloatAsState(
         targetValue = target,
-        animationSpec = if (reduceEffects) snap() else spring(0.8f, Spring.StiffnessLow),
+        animationSpec = if (reduceEffects) snap() else spring(0.82f, Spring.StiffnessLow),
         label = "navIndicatorTrail",
     )
-    val pill = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+    val lensTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
 
     Row(
         modifier = modifier
             .windowInsetsPadding(
                 WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
             )
-            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)
             .fillMaxWidth()
-            .liquidGlass(RoundedCornerShape(32.dp))
-            .padding(4.dp)
-            // Animation state is read here, in the draw phase, so a moving pill recomposes nothing.
-            .drawBehind {
-                if (itemCount == 0 || selectedIndex < 0) return@drawBehind
-                val itemWidth = size.width / itemCount
-                val from = min(lead.value, trail.value)
-                val to = max(lead.value, trail.value) + 1f
-                val width = (to - from) * itemWidth
-                val left = if (layoutDirection == LayoutDirection.Rtl) {
-                    size.width - to * itemWidth
-                } else {
-                    from * itemWidth
-                }
-                val lensTopLeft = Offset(left, 0f)
-                val lensSize = Size(width, size.height)
-                val lensRadius = CornerRadius(size.height / 2f)
-                drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.14f),
-                            pill,
-                            Color.White.copy(alpha = 0.045f),
-                        ),
-                        startY = 0f,
-                        endY = size.height,
-                    ),
-                    topLeft = lensTopLeft,
-                    size = lensSize,
-                    cornerRadius = lensRadius,
-                )
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.20f),
-                    topLeft = lensTopLeft,
-                    size = lensSize,
-                    cornerRadius = lensRadius,
-                    style = Stroke(width = 1.dp.toPx()),
-                )
-                drawLine(
-                    color = Color.White.copy(alpha = 0.16f),
-                    start = Offset(left + size.height * 0.45f, 1.dp.toPx()),
-                    end = Offset(left + width - size.height * 0.45f, 1.dp.toPx()),
-                    strokeWidth = 1.dp.toPx(),
-                )
-            },
-        horizontalArrangement = Arrangement.Start,
+            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .liquidGlass(RoundedCornerShape(32.dp))
+                .padding(4.dp)
+                .drawBehind {
+                    if (itemCount == 0 || selectedIndex < 0) return@drawBehind
+                    val itemWidth = size.width / itemCount
+                    val from = min(lead, trail)
+                    val to = max(lead, trail) + 1f
+                    val width = (to - from) * itemWidth
+                    val left = if (layoutDirection == LayoutDirection.Rtl) {
+                        size.width - to * itemWidth
+                    } else {
+                        from * itemWidth
+                    }
+                    val topLeft = Offset(left, 0f)
+                    val lensSize = Size(width, size.height)
+                    val radius = CornerRadius(size.height / 2f)
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.16f),
+                                lensTint,
+                                Color.White.copy(alpha = 0.045f),
+                            ),
+                            startY = 0f,
+                            endY = size.height,
+                        ),
+                        topLeft = topLeft,
+                        size = lensSize,
+                        cornerRadius = radius,
+                    )
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.22f),
+                        topLeft = topLeft,
+                        size = lensSize,
+                        cornerRadius = radius,
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.18f),
+                        start = Offset(left + size.height * 0.45f, 1.dp.toPx()),
+                        end = Offset(left + width - size.height * 0.45f, 1.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                },
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
+
+        Box {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .liquidGlass(CircleShape)
+                    .selectable(
+                        selected = menuExpanded,
+                        onClick = { menuExpanded = !menuExpanded },
+                        role = Role.Button,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "☰",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                modifier = Modifier
+                    .liquidGlass(RoundedCornerShape(20.dp), fill = Color(0xF016161C))
+                    .padding(vertical = 4.dp),
+            ) {
+                listOf(
+                    ContentType.ALL to "All",
+                    ContentType.MANGA to "Manga",
+                    ContentType.NOVELS to "Novels",
+                ).forEach { (type, label) ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = label,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        },
+                        trailingIcon = {
+                            if (type == null) Unit
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onModeSelected?.invoke(type)
+                        },
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** One tab of [LiquidNavBar]; the whole cell is the touch target. */
@@ -147,11 +217,7 @@ fun RowScope.LiquidNavItem(
         animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
         label = "navIconScale",
     )
-    val color = if (selected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier = Modifier
             .weight(1f)
@@ -169,11 +235,7 @@ fun RowScope.LiquidNavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        BadgedBox(
-            badge = {
-                if (badge != null) Badge { badge() }
-            },
-        ) {
+        BadgedBox(badge = { if (badge != null) Badge { badge() } }) {
             Box(
                 modifier = Modifier.graphicsLayer {
                     scaleX = scale
@@ -192,6 +254,3 @@ fun RowScope.LiquidNavItem(
         )
     }
 }
-
-private val GlowPurple = Color(0xFF9D4EDD)
-private val GlowBlue = Color(0xFF00D4FF)
