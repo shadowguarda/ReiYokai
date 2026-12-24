@@ -133,6 +133,7 @@ object HomeScreen : Screen() {
         val context = LocalContext.current
         val navigator = LocalNavigator.currentOrThrow
         val modeSwitchScope = rememberCoroutineScope()
+        val selectedLibraryMode by LibraryTab.currentContentType.collectAsState()
         // RK: read here rather than per bar, so both bars and the fixup below agree within a frame.
         val combinedRecents by remember { context.appGraph.uiPreferences.combinedRecentsTab }.collectAsState()
         val tabs = tabs(combinedRecents)
@@ -238,6 +239,7 @@ object HomeScreen : Screen() {
                                 itemCount = tabs.size,
                                 selectedIndex = tabs.indexOfFirst { it::class == tabNavigator.current::class },
                                 reduceEffects = reduceEffects,
+                                selectedContentType = selectedLibraryMode,
                                 onModeSelected = { contentType ->
                                     modeSwitchScope.launch { LibraryTab.setContentType(contentType) }
                                 },
