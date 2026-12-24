@@ -69,8 +69,8 @@ fun ContentTypeFilterChips(
                 .fillMaxWidth()
                 .height(44.dp)
                 .clip(RoundedCornerShape(19.dp))
-                .background(Color(0xFF101016))
-                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(19.dp)),
+                .background(glass.surface)
+                .border(1.dp, glass.border, RoundedCornerShape(19.dp)),
         ) {
             Box(
                 modifier = Modifier
