@@ -180,15 +180,14 @@ object HomeScreen : Screen() {
                                 val from = tabs.indexOfFirst { it::class == initialState::class }
                                 val to = tabs.indexOfFirst { it::class == targetState::class }
                                 val direction = if ((to > from) != rtl) 1 else -1
-                                val motionSpring = spring<IntOffset>(
-                                    dampingRatio = 0.72f,
-                                    stiffness = Spring.StiffnessMediumLow,
-                                )
-                                val enter = slideInHorizontally(motionSpring) { direction * it / 12 } +
-                                    fadeIn(tween(TabFadeDuration)) +
-                                    scaleIn(tween(TabFadeDuration), initialScale = 0.98f)
-                                val exit = slideOutHorizontally(motionSpring) { -direction * it / 18 } +
-                                    fadeOut(tween(TabFadeDuration))
+                                val enter = slideInHorizontally(
+                                    animationSpec = tween(180),
+                                    initialOffsetX = { direction * it / 16 },
+                                ) + fadeIn(tween(180))
+                                val exit = slideOutHorizontally(
+                                    animationSpec = tween(140),
+                                    targetOffsetX = { -direction * it / 24 },
+                                ) + fadeOut(tween(140))
                                 enter togetherWith exit
                             }
                         },
