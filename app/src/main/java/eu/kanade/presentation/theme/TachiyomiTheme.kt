@@ -121,7 +121,9 @@ private fun getThemeColorScheme(
     isAmoled: Boolean,
     accentPalette: AccentPalette,
 ): ColorScheme {
-    val colorScheme = if (appTheme == AppTheme.MONET || (appTheme == AppTheme.LIQUID_GLASS && accentPalette == AccentPalette.DYNAMIC_MATERIAL_YOU)) {
+    val colorScheme = if (appTheme == AppTheme.MONET ||
+        (appTheme == AppTheme.LIQUID_GLASS && accentPalette == AccentPalette.DYNAMIC_MATERIAL_YOU)
+    ) {
         MonetColorScheme(context)
     } else {
         colorSchemes.getOrDefault(appTheme, TachiyomiColorScheme)
