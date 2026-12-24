@@ -34,3 +34,8 @@ and includes work derived from and attributed to the following open-source proje
 
 - IReader (https://github.com/IReaderorg/IReader)
   Novel extension source API integration.
+
+- Haze (https://github.com/chrisbanes/haze)
+  Copyright © 2023–2026 Christopher Banes and Haze contributors
+  Apache License 2.0 — source-backed Compose blur and refraction-driven glass renderer
+  used by ReiYokai's floating navigation surfaces.
