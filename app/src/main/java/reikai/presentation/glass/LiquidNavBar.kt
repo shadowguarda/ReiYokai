@@ -83,7 +83,8 @@ fun LiquidNavBar(
         animationSpec = if (reduceEffects) snap() else spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
         label = "navIndicatorTrail",
     )
-    val palette = glassPalette()\n    val lensTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
+    val palette = glassPalette()
+    val lensTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
 
     Row(
         modifier = modifier
