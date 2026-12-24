@@ -99,20 +99,6 @@ fun LiquidNavBar(
                     size = Size(width, size.height),
                     cornerRadius = CornerRadius(size.height / 2f),
                 )
-                if (!reduceEffects) {
-                    val center = Offset(left + width / 2f, size.height)
-                    val radius = size.height * 0.8f
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(GlowPurple, GlowBlue, Color.Transparent),
-                            center = center,
-                            radius = radius,
-                        ),
-                        radius = radius,
-                        center = center,
-                        alpha = 0.3f,
-                    )
-                }
             },
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
