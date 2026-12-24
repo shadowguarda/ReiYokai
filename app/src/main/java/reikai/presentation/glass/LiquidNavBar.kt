@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -93,11 +94,35 @@ fun LiquidNavBar(
                 } else {
                     from * itemWidth
                 }
+                val lensTopLeft = Offset(left, 0f)
+                val lensSize = Size(width, size.height)
+                val lensRadius = CornerRadius(size.height / 2f)
                 drawRoundRect(
-                    color = pill,
-                    topLeft = Offset(left, 0f),
-                    size = Size(width, size.height),
-                    cornerRadius = CornerRadius(size.height / 2f),
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.14f),
+                            pill,
+                            Color.White.copy(alpha = 0.045f),
+                        ),
+                        startY = 0f,
+                        endY = size.height,
+                    ),
+                    topLeft = lensTopLeft,
+                    size = lensSize,
+                    cornerRadius = lensRadius,
+                )
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.20f),
+                    topLeft = lensTopLeft,
+                    size = lensSize,
+                    cornerRadius = lensRadius,
+                    style = Stroke(width = 1.dp.toPx()),
+                )
+                drawLine(
+                    color = Color.White.copy(alpha = 0.16f),
+                    start = Offset(left + size.height * 0.45f, 1.dp.toPx()),
+                    end = Offset(left + width - size.height * 0.45f, 1.dp.toPx()),
+                    strokeWidth = 1.dp.toPx(),
                 )
             },
         horizontalArrangement = Arrangement.Start,
