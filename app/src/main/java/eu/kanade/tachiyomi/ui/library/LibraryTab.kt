@@ -58,6 +58,8 @@ import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
@@ -102,6 +104,9 @@ import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 data object LibraryTab : Tab {
+    private val contentTypeState = MutableStateFlow(ContentType.ALL)
+    val currentContentType: StateFlow<ContentType> = contentTypeState
+
 
     override val options: TabOptions
         @Composable
@@ -770,6 +775,9 @@ data object LibraryTab : Tab {
         ReportDrawnWhen { !activeIsLoading } // RK: whichever content type the chip shows
 
         LaunchedEffect(Unit) {
+            launch {
+                engine.contentType.collect { contentTypeState.value = it }
+            }
             // RK: through the seam, so a search sent from another screen lands on the library of its type.
             // The settings collector reads the chip from its flow rather than the captured composition
             // value, because this effect keys on Unit and would otherwise hold the chip's first value.
