@@ -801,6 +801,11 @@ data object LibraryTab : Tab {
                 }
             }
             launch {
+                contentTypeEvent.receiveAsFlow().collect { requested ->
+                    engine.setContentType(requested)
+                }
+            }
+            launch {
                 requestSettingsSheetEvent.receiveAsFlow()
                     .collectLatest { engine.openSettingsDialog(engine.contentType.value) }
             }
@@ -812,6 +817,10 @@ data object LibraryTab : Tab {
     private val queryEvent = Channel<Pair<String, ContentType>>()
     suspend fun search(query: String, contentType: ContentType) =
         queryEvent.send(query to contentType)
+
+    // The floating dock mode switcher changes the same engine-owned filter as the in-screen selector.
+    private val contentTypeEvent = Channel<ContentType>(Channel.CONFLATED)
+    suspend fun setContentType(contentType: ContentType) = contentTypeEvent.send(contentType)
 
     // For opening settings sheet in LibraryController
     private val requestSettingsSheetEvent = Channel<Unit>()
