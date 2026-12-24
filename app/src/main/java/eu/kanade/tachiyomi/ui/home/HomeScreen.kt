@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
@@ -176,7 +177,7 @@ object HomeScreen : Screen() {
                                 val from = tabs.indexOfFirst { it::class == initialState::class }
                                 val to = tabs.indexOfFirst { it::class == targetState::class }
                                 val direction = if ((to > from) != rtl) 1 else -1
-                                val motionSpring = spring<Float>(
+                                val motionSpring = spring<IntOffset>(
                                     dampingRatio = 0.72f,
                                     stiffness = Spring.StiffnessMediumLow,
                                 )
