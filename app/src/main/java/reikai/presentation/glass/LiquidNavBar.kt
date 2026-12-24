@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.spacedBy
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -186,9 +185,6 @@ fun LiquidNavBar(
                                 text = label,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
-                        },
-                        trailingIcon = {
-                            if (type == null) Unit
                         },
                         onClick = {
                             menuExpanded = false
