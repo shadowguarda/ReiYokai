@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.home
 
+import android.app.ActivityManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -71,6 +73,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import reikai.domain.library.ContentType
 import reikai.presentation.glass.LiquidNavBar
 import reikai.presentation.glass.LiquidNavItem
@@ -167,6 +172,11 @@ object HomeScreen : Screen() {
                 }
 
                 val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                val hazeState = rememberHazeState()
+                val liveGlassState = hazeState.takeIf {
+                    !reduceEffects && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        context.getSystemService(ActivityManager::class.java)?.isLowRamDevice != true
+                }
                 val tabContent: @Composable () -> Unit = {
                     AnimatedContent(
                         targetState = tabNavigator.current,
@@ -226,7 +236,8 @@ object HomeScreen : Screen() {
                                 // The bar owns the system inset while it shows, so tabs must not add it again.
                                 .consumeWindowInsets(
                                     if (showBottomBar) WindowInsets.navigationBars else WindowInsets(0, 0, 0, 0),
-                                ),
+                                )
+                                .then(if (liveGlassState != null) Modifier.hazeSource(liveGlassState) else Modifier),
                         ) {
                             tabContent()
                         }
@@ -243,6 +254,7 @@ object HomeScreen : Screen() {
                                 onModeSelected = { contentType ->
                                     modeSwitchScope.launch { LibraryTab.setContentType(contentType) }
                                 },
+                                hazeState = liveGlassState,
                             ) {
                                 tabs.fastForEach { tab ->
                                     val selected = tabNavigator.current::class == tab::class
