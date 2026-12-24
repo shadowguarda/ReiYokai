@@ -36,21 +36,28 @@ jobs:
           fetch-depth: 0
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '21'
           distribution: temurin
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK 37.2 & Build Tools
-        run: yes | sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
+      - name: Accept SDK licenses & install Android SDK 37.2
+        shell: bash
+        run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          yes | "$SDKMANAGER" --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Cache & set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
+
+      - name: Copy CI gradle.properties
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle
+          cp .github/runner-files/ci-gradle.properties ~/.gradle/gradle.properties
 
       - name: Ensure gradlew is executable
         run: chmod +x ./gradlew
