@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -11,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -174,10 +176,16 @@ object HomeScreen : Screen() {
                                 val from = tabs.indexOfFirst { it::class == initialState::class }
                                 val to = tabs.indexOfFirst { it::class == targetState::class }
                                 val direction = if ((to > from) != rtl) 1 else -1
-                                val enter = slideInHorizontally(spring(0.85f, 400f)) { direction * it / 12 } +
+                                val motionSpring = spring<Float>(
+                                    dampingRatio = 0.72f,
+                                    stiffness = Spring.StiffnessMediumLow,
+                                )
+                                val enter = slideInHorizontally(motionSpring) { direction * it / 12 } +
                                     fadeIn(tween(TabFadeDuration)) +
                                     scaleIn(tween(TabFadeDuration), initialScale = 0.98f)
-                                enter togetherWith fadeOut(tween(TabFadeDuration / 2))
+                                val exit = slideOutHorizontally(motionSpring) { -direction * it / 18 } +
+                                    fadeOut(tween(TabFadeDuration))
+                                enter togetherWith exit
                             }
                         },
                         label = "tabContent",
