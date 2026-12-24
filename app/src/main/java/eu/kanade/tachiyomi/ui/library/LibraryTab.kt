@@ -3,9 +3,7 @@ package eu.kanade.tachiyomi.ui.library
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.ReportDrawnWhen
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,7 +70,6 @@ import reikai.domain.library.ContentType
 import reikai.domain.library.singleContentType
 import reikai.domain.library.sortForCategory
 import reikai.presentation.browse.globalsearch.EntryGlobalSearchScreen
-import reikai.presentation.components.ContentTypeFilterChips
 import reikai.presentation.components.cachedAnimatedVector
 import reikai.presentation.components.libraryRefreshMessage
 import reikai.presentation.library.LibraryBucket
@@ -414,14 +411,6 @@ data object LibraryTab : Tab {
                 val toolbarOverlapped by remember(scrollBehavior) {
                     derivedStateOf { scrollBehavior.state.overlappedFraction > 0.01f }
                 }
-                val chipBackground by animateColorAsState(
-                    targetValue = if (!display.showCategoryTabs && toolbarOverlapped) {
-                        MaterialTheme.colorScheme.surfaceContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceColorAtElevation(if (activeSelectionMode) 3.dp else 0.dp)
-                    },
-                    label = "libraryChipBackground",
-                )
                 Column {
                     LibraryToolbar(
                         // RK: filter indicator + selection actions follow the active (manga/novel) model
@@ -477,13 +466,6 @@ data object LibraryTab : Tab {
                         onSearchQueryChange = onSearch,
                         // For scroll overlay when no tab
                         scrollBehavior = scrollBehavior.takeIf { !display.showCategoryTabs },
-                    )
-                    // RK: all three chips since the All view landed; the component's default order is
-                    // All, Manga, Novels (ContentType.entries).
-                    ContentTypeFilterChips(
-                        selected = libraryContentType,
-                        onSelect = engine::setContentType,
-                        modifier = Modifier.background(chipBackground),
                     )
                 }
             },
