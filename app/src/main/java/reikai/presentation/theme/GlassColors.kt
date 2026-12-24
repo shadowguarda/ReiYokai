@@ -36,15 +36,11 @@ fun ProvideGlassColors(content: @Composable () -> Unit) {
     val colors = GlassColors(
         surface = scheme.surface.copy(alpha = if (isDark) 0.76f else 0.88f),
         elevatedSurface = scheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.84f else 0.94f),
-        border = if (isDark) {
-            Color.White.copy(alpha = 0.14f)
-        } else {
-            Color.Black.copy(alpha = 0.09f)
-        },
+        border = scheme.onSurface.copy(alpha = if (isDark) 0.14f else 0.09f),
         highlight = if (isDark) {
-            Color.White.copy(alpha = 0.10f)
+            scheme.onSurface.copy(alpha = 0.10f)
         } else {
-            Color.White.copy(alpha = 0.72f)
+            scheme.surfaceBright.copy(alpha = 0.72f)
         },
         primaryText = scheme.onSurface,
         secondaryText = scheme.onSurfaceVariant,
