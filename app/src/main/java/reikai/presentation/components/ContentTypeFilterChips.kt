@@ -49,7 +49,8 @@ fun ContentTypeFilterChips(
     badges: Map<ContentType, Int> = emptyMap(),
 ) {
     if (types.isEmpty()) return
-    val selectedIndex = types.indexOf(selected).coerceAtLeast(0)\n    val glass = glassPalette()
+    val selectedIndex = types.indexOf(selected).coerceAtLeast(0)
+    val glass = glassPalette()
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
