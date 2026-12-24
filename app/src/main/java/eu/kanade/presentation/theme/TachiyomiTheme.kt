@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.materialkolor.DynamicMaterialExpressiveTheme
+import eu.kanade.domain.ui.model.AccentPalette
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.presentation.theme.colorscheme.BaseColorScheme
@@ -31,6 +32,7 @@ import eu.kanade.presentation.theme.colorscheme.TokyoNightColorScheme
 import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
 import mihon.app.di.appGraph
+import reikai.presentation.theme.ProvideGlassColors
 
 @Composable
 fun TachiyomiTheme(
@@ -50,6 +52,7 @@ fun TachiyomiTheme(
         appTheme = appTheme ?: uiPreferences.appTheme.get(),
         isAmoled = amoled ?: uiPreferences.themeDarkAmoled.get(),
         isDarkOverride = resolvedDarkMode,
+        accentPalette = uiPreferences.accentPalette.get(),
         content = content,
     )
 }
@@ -92,20 +95,22 @@ private fun BaseTachiyomiTheme(
     appTheme: AppTheme,
     isAmoled: Boolean,
     isDarkOverride: Boolean? = null,
+    accentPalette: AccentPalette = AccentPalette.ELECTRIC_PURPLE_CYAN,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val isDark = isDarkOverride ?: isSystemInDarkTheme()
     MaterialExpressiveTheme(
-        colorScheme = remember(appTheme, isDark, isAmoled) {
+        colorScheme = remember(appTheme, isDark, isAmoled, accentPalette) {
             getThemeColorScheme(
                 context = context,
                 appTheme = appTheme,
                 isDark = isDark,
                 isAmoled = isAmoled,
+                accentPalette = accentPalette,
             )
         },
-        content = content,
+        content = { ProvideGlassColors(content = content) },
     )
 }
 
@@ -114,17 +119,38 @@ private fun getThemeColorScheme(
     appTheme: AppTheme,
     isDark: Boolean,
     isAmoled: Boolean,
+    accentPalette: AccentPalette,
 ): ColorScheme {
-    val colorScheme = if (appTheme == AppTheme.MONET) {
+    val colorScheme = if (appTheme == AppTheme.MONET || (appTheme == AppTheme.LIQUID_GLASS && accentPalette == AccentPalette.DYNAMIC_MATERIAL_YOU)) {
         MonetColorScheme(context)
     } else {
         colorSchemes.getOrDefault(appTheme, TachiyomiColorScheme)
     }
-    return colorScheme.getColorScheme(
+    val base = colorScheme.getColorScheme(
         isDark = isDark,
         isAmoled = isAmoled,
         overrideDarkSurfaceContainers = appTheme != AppTheme.MONET,
     )
+    if (appTheme != AppTheme.LIQUID_GLASS) return base
+    return when (accentPalette) {
+        AccentPalette.ELECTRIC_PURPLE_CYAN -> base.copy(
+            primary = Color(0xFFA855F7),
+            onPrimary = Color.White,
+            primaryContainer = if (isDark) Color(0xFF2D1847) else Color(0xFFE9D5FF),
+            onPrimaryContainer = if (isDark) Color(0xFFE9D5FF) else Color(0xFF2E1065),
+            secondary = if (isDark) Color(0xFF00D4FF) else Color(0xFF0284C7),
+            onSecondary = if (isDark) Color(0xFF001F29) else Color.White,
+        )
+        AccentPalette.CRIMSON_RED -> base.copy(
+            primary = Color(0xFFDC2626),
+            onPrimary = Color.White,
+            primaryContainer = if (isDark) Color(0xFF4C1018) else Color(0xFFFEE2E2),
+            onPrimaryContainer = if (isDark) Color(0xFFFFD6DC) else Color(0xFF7F1D1D),
+            secondary = if (isDark) Color(0xFFFB7185) else Color(0xFFBE123C),
+            onSecondary = Color.White,
+        )
+        AccentPalette.DYNAMIC_MATERIAL_YOU -> base
+    }
 }
 
 private val colorSchemes: Map<AppTheme, BaseColorScheme> = mapOf(
