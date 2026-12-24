@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -180,56 +181,16 @@ fun LiquidNavBar(
                     style = MaterialTheme.typography.titleLarge,
                 )
             }
-            AnimatedVisibility(
-                visible = menuExpanded,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(y = (-66).dp)
-                    .zIndex(3f),
-                enter = scaleIn(
-                    initialScale = 0.88f,
-                    transformOrigin = TransformOrigin(1f, 1f),
-                    animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
-                ) + fadeIn(),
-                exit = scaleOut(
-                    targetScale = 0.94f,
-                    transformOrigin = TransformOrigin(1f, 1f),
-                    animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
-                ) + fadeOut(),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .width(148.dp)
-                        .liquidGlass(RoundedCornerShape(20.dp), hazeState = hazeState)
-                        .padding(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    listOf(
-                        ContentType.ALL to "All",
-                        ContentType.MANGA to "Manga",
-                        ContentType.NOVELS to "Novels",
-                    ).forEach { (type, label) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(13.dp))
-                                .clickable {
-                                    menuExpanded = false
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onModeSelected?.invoke(type)
-                                }
-                                .padding(horizontal = 12.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(text = label, color = palette.content)
-                            if (type == selectedContentType) {
-                                Text("✓", color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                    }
-                }
-            }
+            ModeSwitcherPopover(
+                expanded = menuExpanded,
+                selectedContentType = selectedContentType,
+                hazeState = hazeState,
+                onSelect = { type ->
+                    menuExpanded = false
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onModeSelected?.invoke(type)
+                },
+            )
         }
     }
 }
@@ -285,5 +246,61 @@ fun RowScope.LiquidNavItem(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+
+@Composable
+private fun ModeSwitcherPopover(
+    expanded: Boolean,
+    selectedContentType: ContentType,
+    hazeState: HazeState?,
+    onSelect: (ContentType) -> Unit,
+) {
+    val palette = glassPalette()
+    AnimatedVisibility(
+        visible = expanded,
+        modifier = Modifier
+            .offset(y = (-66).dp)
+            .zIndex(3f),
+        enter = scaleIn(
+            initialScale = 0.88f,
+            transformOrigin = TransformOrigin(1f, 1f),
+            animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
+        ) + fadeIn(),
+        exit = scaleOut(
+            targetScale = 0.94f,
+            transformOrigin = TransformOrigin(1f, 1f),
+            animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
+        ) + fadeOut(),
+    ) {
+        Column(
+            modifier = Modifier
+                .width(148.dp)
+                .liquidGlass(RoundedCornerShape(20.dp), hazeState = hazeState)
+                .padding(6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            listOf(
+                ContentType.ALL to "All",
+                ContentType.MANGA to "Manga",
+                ContentType.NOVELS to "Novels",
+            ).forEach { (type, label) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(13.dp))
+                        .clickable { onSelect(type) }
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(text = label, color = palette.content)
+                    if (type == selectedContentType) {
+                        Text("✓", color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
     }
 }
