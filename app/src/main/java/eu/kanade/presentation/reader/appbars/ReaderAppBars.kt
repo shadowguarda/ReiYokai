@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,14 +12,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -45,6 +48,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderBottomButton
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import reikai.domain.reader.ChapterProgress
+import reikai.presentation.glass.liquidGlass
 import reikai.presentation.reader.ReadAloudControls
 import reikai.presentation.reader.ReaderActionRow
 import reikai.presentation.reader.ReaderBarsFadeSpec
@@ -157,8 +161,13 @@ fun ReaderAppBars(
             exit = readerBarExit(fromBottom = false),
         ) {
             ReaderTopBar(
+                // RK: a floating glass capsule, clear of the status bar
                 modifier = Modifier
-                    .background(backgroundColor)
+                    .windowInsetsPadding(
+                        WindowInsets.statusBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    )
+                    .padding(horizontal = MaterialTheme.padding.small, vertical = 4.dp)
+                    .liquidGlass(RoundedCornerShape(28.dp), fill = backgroundColor)
                     .clickable(onClick = onClickTopAppBar),
                 mangaTitle = mangaTitle,
                 chapterTitle = chapterTitle,
@@ -282,9 +291,11 @@ fun ReaderAppBars(
                 ReaderActionRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(backgroundColor)
-                        .padding(horizontal = MaterialTheme.padding.small)
-                        .windowInsetsPadding(WindowInsets.navigationBars),
+                        // RK: a floating glass capsule above the system navigation bar
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(horizontal = MaterialTheme.padding.small, vertical = 4.dp)
+                        .liquidGlass(RoundedCornerShape(28.dp), fill = backgroundColor)
+                        .padding(horizontal = MaterialTheme.padding.small),
                     // RK -->
                     enabledButtons = bottomButtons,
                     chapterStep = ReaderChapterStep(

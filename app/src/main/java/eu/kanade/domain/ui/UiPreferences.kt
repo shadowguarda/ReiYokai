@@ -54,6 +54,10 @@ class UiPreferences(
     val combinedRecentsTab: Preference<Boolean> = preferenceStore.getBoolean("pref_combined_recents_tab", false)
     // RK <--
 
+    // RK --> plainer tab motion and no glow, for battery or weaker hardware
+    val reduceEffects: Preference<Boolean> = preferenceStore.getBoolean("pref_reduce_effects", false)
+    // RK <--
+
     // RK --> cover-based theming
     val themeCoverBased: Preference<Boolean> = preferenceStore.getBoolean("pref_theme_cover_based_key", true)
 

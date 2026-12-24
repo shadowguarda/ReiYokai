@@ -2,8 +2,24 @@ package eu.kanade.tachiyomi.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -18,14 +34,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -48,6 +68,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import reikai.domain.library.ContentType
+import reikai.presentation.glass.LiquidNavBar
+import reikai.presentation.glass.LiquidNavItem
 import reikai.presentation.recents.RecentsMode
 import reikai.presentation.recents.RecentsTab
 import reikai.presentation.recents.ShowsUpdatesBadge
@@ -122,15 +144,14 @@ object HomeScreen : Screen() {
             // Provide usable navigator to content screen
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 val tabletUi = isTabletUi()
-                val navigationSuiteType = if (tabletUi) {
-                    NavigationSuiteType.NavigationRail
-                } else {
-                    NavigationSuiteType.NavigationBar
-                }
+                // RK --> phones get the floating glass bar; tablets keep upstream's rail
+                val reduceEffects by remember { context.appGraph.uiPreferences.reduceEffects }.collectAsState()
+                var showBottomBar by remember { mutableStateOf(true) }
                 val navigationSuiteState = rememberNavigationSuiteScaffoldState()
                 LaunchedEffect(navigationSuiteState, tabletUi) {
                     if (tabletUi) navigationSuiteState.show()
                     showBottomNavEvent.receiveAsFlow().collectLatest { show ->
+                        showBottomBar = show
                         if (tabletUi || show) {
                             navigationSuiteState.show()
                         } else {
@@ -139,25 +160,25 @@ object HomeScreen : Screen() {
                     }
                 }
 
-                NavigationSuiteScaffold(
-                    navigationSuiteType = navigationSuiteType,
-                    state = navigationSuiteState,
-                    navigationSuiteColors = NavigationSuiteDefaults.colors(
-                        navigationRailContainerColor = MaterialTheme.colorScheme
-                            .surfaceColorAtElevation(3.dp),
-                    ),
-                    navigationItemVerticalArrangement = Arrangement.Center,
-                    navigationItems = {
-                        tabs.fastForEach { NavigationSuiteItem(it, navigationSuiteType) } // RK
-                    },
-                ) {
+                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                val tabContent: @Composable () -> Unit = {
                     AnimatedContent(
                         targetState = tabNavigator.current,
                         transitionSpec = {
-                            materialFadeThroughIn(
-                                initialScale = 1f,
-                                durationMillis = TabFadeDuration,
-                            ) togetherWith materialFadeThroughOut(durationMillis = TabFadeDuration)
+                            if (tabletUi || reduceEffects) {
+                                materialFadeThroughIn(
+                                    initialScale = 1f,
+                                    durationMillis = TabFadeDuration,
+                                ) togetherWith materialFadeThroughOut(durationMillis = TabFadeDuration)
+                            } else {
+                                val from = tabs.indexOfFirst { it::class == initialState::class }
+                                val to = tabs.indexOfFirst { it::class == targetState::class }
+                                val direction = if ((to > from) != rtl) 1 else -1
+                                val enter = slideInHorizontally(spring(0.85f, 400f)) { direction * it / 12 } +
+                                    fadeIn(tween(TabFadeDuration)) +
+                                    scaleIn(tween(TabFadeDuration), initialScale = 0.98f)
+                                enter togetherWith fadeOut(tween(TabFadeDuration / 2))
+                            }
                         },
                         label = "tabContent",
                     ) {
@@ -166,6 +187,72 @@ object HomeScreen : Screen() {
                         }
                     }
                 }
+
+                if (tabletUi) {
+                    NavigationSuiteScaffold(
+                        navigationSuiteType = NavigationSuiteType.NavigationRail,
+                        state = navigationSuiteState,
+                        navigationSuiteColors = NavigationSuiteDefaults.colors(
+                            navigationRailContainerColor = MaterialTheme.colorScheme
+                                .surfaceColorAtElevation(3.dp),
+                        ),
+                        navigationItemVerticalArrangement = Arrangement.Center,
+                        navigationItems = {
+                            tabs.fastForEach { NavigationSuiteItem(it, NavigationSuiteType.NavigationRail) }
+                        },
+                    ) {
+                        tabContent()
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                // The bar owns the system inset while it shows, so tabs must not add it again.
+                                .consumeWindowInsets(
+                                    if (showBottomBar) WindowInsets.navigationBars else WindowInsets(0, 0, 0, 0),
+                                ),
+                        ) {
+                            tabContent()
+                        }
+                        AnimatedVisibility(
+                            visible = showBottomBar,
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut(),
+                        ) {
+                            LiquidNavBar(
+                                itemCount = tabs.size,
+                                selectedIndex = tabs.indexOfFirst { it::class == tabNavigator.current::class },
+                                reduceEffects = reduceEffects,
+                            ) {
+                                tabs.fastForEach { tab ->
+                                    val selected = tabNavigator.current::class == tab::class
+                                    val options = tab.options
+                                    val scope = rememberCoroutineScope()
+                                    LiquidNavItem(
+                                        selected = selected,
+                                        icon = options.icon!!,
+                                        label = options.title,
+                                        badge = tabBadge(tab),
+                                        reduceEffects = reduceEffects,
+                                        onClick = {
+                                            if (!selected) {
+                                                tabNavigator.current = tab
+                                            } else {
+                                                scope.launch { tab.onReselect(navigator) }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                // RK <--
             }
 
             val goToLibraryTab = { tabNavigator.current = LibraryTab }

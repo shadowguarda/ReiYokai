@@ -113,6 +113,11 @@ object SettingsAppearanceScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_theme_cover_based_style),
                     visible = themeCoverBased,
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.reduceEffects,
+                    title = stringResource(MR.strings.pref_reduce_effects),
+                    subtitle = stringResource(MR.strings.pref_reduce_effects_summary),
+                ),
                 // RK <--
             ),
         )

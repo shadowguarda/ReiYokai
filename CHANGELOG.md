@@ -8,6 +8,17 @@ Reikai uses its own [Semantic Versioning](https://semver.org/) from the Mihon-ba
 
 ## [Unreleased]
 
+### Appearance
+
+#### Added
+
+- **The phone bottom bar is now a floating glass capsule with a sliding tab indicator.** Tab content slides in the direction you move.
+- **A new Reduce effects switch under Settings -> Appearance turns off the tab glow and sliding motion.**
+
+#### Changed
+
+- **Reader toolbars and the details action row are now rounded glass panels for manga and novels.**
+
 ### Browse & sources
 
 #### Fixed
