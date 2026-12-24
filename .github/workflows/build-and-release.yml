@@ -1,0 +1,234 @@
+name: Build and Release ReiYokai
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      bump_type:
+        description: Version bump type
+        required: false
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - nightly
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-and-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build APK & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 37.2 & Build Tools
+        run: yes | sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
+
+      - name: Cache & set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Ensure gradlew is executable
+        run: chmod +x ./gradlew
+
+      - name: Calculate unique release tag
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+
+          BUMP="${{ github.event.inputs.bump_type || 'patch' }}"
+          SHORT_SHA="$(git rev-parse --short HEAD)"
+          RUN_NUM="${{ github.run_number }}"
+
+          LATEST_TAG="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1 || true)"
+          if [[ -z "$LATEST_TAG" ]]; then
+            BASE_TAG="v1.0.0"
+            NEW_TAG="v1.0.0"
+            PREV_TAG=""
+          else
+            PREV_TAG="$LATEST_TAG"
+            CORE="${LATEST_TAG#v}"
+            CORE="${CORE%%-*}"
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$CORE"
+            MAJOR="${MAJOR:-1}"
+            MINOR="${MINOR:-0}"
+            PATCH="${PATCH:-0}"
+
+            case "$BUMP" in
+              major)
+                MAJOR=$((MAJOR + 1))
+                MINOR=0
+                PATCH=0
+                NEW_TAG="v${MAJOR}.${MINOR}.${PATCH}"
+                ;;
+              minor)
+                MINOR=$((MINOR + 1))
+                PATCH=0
+                NEW_TAG="v${MAJOR}.${MINOR}.${PATCH}"
+                ;;
+              nightly)
+                NEW_TAG="v${MAJOR}.${MINOR}.${PATCH}-nightly.${RUN_NUM}.${SHORT_SHA}"
+                ;;
+              *)
+                PATCH=$((PATCH + 1))
+                NEW_TAG="v${MAJOR}.${MINOR}.${PATCH}"
+                ;;
+            esac
+          fi
+
+          # Guarantee uniqueness even if a tag already exists.
+          if git rev-parse -q --verify "refs/tags/${NEW_TAG}" >/dev/null 2>&1; then
+            NEW_TAG="${NEW_TAG}-r${RUN_NUM}.${SHORT_SHA}"
+          fi
+
+          IS_PRERELEASE="false"
+          if [[ "$BUMP" == "nightly" ]]; then
+            IS_PRERELEASE="true"
+          fi
+
+          echo "tag=${NEW_TAG}" >> "$GITHUB_OUTPUT"
+          echo "prev_tag=${PREV_TAG}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "Computed release tag: ${NEW_TAG} (previous: ${PREV_TAG:-none})"
+
+      - name: Check signing secrets
+        id: signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [[ -n "$KEYSTORE_BASE64" && -n "$KEYSTORE_PASSWORD" && -n "$KEY_ALIAS" && -n "$KEY_PASSWORD" ]]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Signing secrets detected: building signed release APK."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Signing secrets not configured: falling back to debug APK."
+          fi
+
+      - name: Decode signing keystore
+        if: steps.signing.outputs.signed == 'true'
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "${RUNNER_TEMP}/reiyokai.keystore"
+
+      - name: Build signed release APK
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          REIKAI_GITHUB_RELEASE: "true"
+          storeFile: ${{ runner.temp }}/reiyokai.keystore
+          storePassword: ${{ secrets.KEYSTORE_PASSWORD }}
+          keyAlias: ${{ secrets.KEY_ALIAS }}
+          keyPassword: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease -Pdist=foss -Penable-updater=true
+
+      - name: Build fallback debug APK
+        if: steps.signing.outputs.signed != 'true'
+        run: ./gradlew :app:assembleDebug -Pdist=foss -Penable-updater=true
+
+      - name: Stage APKs & generate SHA-256 checksums
+        id: artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.version.outputs.tag }}"
+          OUT_DIR="${RUNNER_TEMP}/release-assets"
+          mkdir -p "$OUT_DIR"
+
+          if [[ "${{ steps.signing.outputs.signed }}" == "true" ]]; then
+            SRC_DIR="app/build/outputs/apk/release"
+            BUILD_KIND="release"
+          else
+            SRC_DIR="app/build/outputs/apk/debug"
+            BUILD_KIND="debug"
+          fi
+
+          shopt -s nullglob
+          APKS=("$SRC_DIR"/*.apk)
+          if [[ ${#APKS[@]} -eq 0 ]]; then
+            echo "No APK files found in $SRC_DIR" >&2
+            exit 1
+          fi
+
+          for apk in "${APKS[@]}"; do
+            base="$(basename "$apk" .apk)"
+            cp "$apk" "$OUT_DIR/reiyokai-${TAG}-${base}.apk"
+          done
+
+          (cd "$OUT_DIR" && sha256sum *.apk > SHA256SUMS.txt)
+          echo "build_kind=${BUILD_KIND}" >> "$GITHUB_OUTPUT"
+          echo "out_dir=${OUT_DIR}" >> "$GITHUB_OUTPUT"
+          ls -lh "$OUT_DIR"
+
+      - name: Generate changelog
+        id: changelog
+        shell: bash
+        run: |
+          set -euo pipefail
+          PREV="${{ steps.version.outputs.prev_tag }}"
+          TAG="${{ steps.version.outputs.tag }}"
+          KIND="${{ steps.artifacts.outputs.build_kind }}"
+
+          {
+            echo "## ReiYokai ${TAG} (${KIND} build)"
+            echo ""
+            if [[ -n "$PREV" ]]; then
+              echo "### Changes since ${PREV}"
+              git log --pretty=format:"- %s (%h)" "${PREV}..HEAD"
+            else
+              echo "### Initial release highlights"
+              git log -n 20 --pretty=format:"- %s (%h)"
+            fi
+            echo ""
+            echo ""
+            echo "### Checksums"
+            echo '```'
+            cat "${{ steps.artifacts.outputs.out_dir }}/SHA256SUMS.txt"
+            echo '```'
+            echo ""
+            echo "Install \`universal\` if you are unsure which ABI to choose, or \`arm64-v8a\` on most modern Android devices."
+          } > "${RUNNER_TEMP}/release-notes.md"
+
+      - name: Create tag & publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ReiYokai ${{ steps.version.outputs.tag }}
+          body_path: ${{ runner.temp }}/release-notes.md
+          prerelease: ${{ steps.version.outputs.prerelease == 'true' }}
+          draft: false
+          files: |
+            ${{ steps.artifacts.outputs.out_dir }}/*.apk
+            ${{ steps.artifacts.outputs.out_dir }}/SHA256SUMS.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

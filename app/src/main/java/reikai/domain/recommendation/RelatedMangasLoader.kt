@@ -1,0 +1,172 @@
+package reikai.domain.recommendation
+
+import dev.zacsweers.metro.Inject
+import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.model.SManga
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import logcat.LogPriority
+import reikai.domain.recommendation.taste.TasteCandidateFetcher
+import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.track.model.Track
+
+/**
+ * Orchestrates the related-mangas carousel: candidates from every stream are deduped into one
+ * unranked pool, with intermediate snapshots pushed so the UI renders progressively. The source-native
+ * and tracker-recommendation streams run concurrently into ONE shared [Accumulator], so a title
+ * surfaced by both dedups to a single candidate whose agreement counts across them. Dedup is
+ * two-keyed: by [SManga.url] for a source's own duplicate rows, and by normalized title set for one
+ * series listed under different titles. The pool carries agreement (times a key was seen) for ranking.
+ */
+@Inject
+class RelatedMangasLoader(
+    private val fetcher: RecommendationsFetcher,
+    private val tasteCandidateFetcher: TasteCandidateFetcher,
+    private val trackerManager: TrackerManager,
+    private val preferences: ReikaiRecommendationPreferences,
+    private val providers: RecommendationProviders,
+) {
+
+    suspend fun load(
+        manga: SManga,
+        source: CatalogueSource,
+        tracks: List<Track>,
+        currentGenres: List<String>,
+        onUpdate: suspend (RelatedPool) -> Unit,
+    ): RelatedPool {
+        val accumulator = Accumulator(manga)
+
+        coroutineScope {
+            launch {
+                source.getRelatedMangaList(
+                    manga = manga,
+                    exceptionHandler = { e ->
+                        // One keyword search failing must not kill the carousel; the rest still populate
+                        // it. A cancellation (screen closed) isn't a real failure, so don't log it.
+                        if (e !is CancellationException) {
+                            logcat(LogPriority.WARN, e) { "Related-mangas keyword search failed" }
+                        }
+                    },
+                    pushResults = { (_, mangas), _ ->
+                        val candidates = mangas.map { m ->
+                            RelatedMangaCandidate(
+                                sourceId = source.id,
+                                manga = m,
+                                origin = RecommendationOrigin.SourceNative(source.name),
+                            )
+                        }
+                        accumulator.add(candidates)?.let { onUpdate(it) }
+                    },
+                )
+            }
+            // The media context is fetched once per recs-capable tracker: its recs feed the carousel
+            // AND seed the taste-driven injection, so recs(M) isn't queried twice.
+            val handledTrackerIds = tracks
+                .filter { providers.forTracker(it.trackerId) != null }
+                .map { it.trackerId }
+                .toSet()
+            launch {
+                // The master toggle gates every tracker-derived stream, the taste injection included,
+                // so off means skipping the media-context fetch entirely. The per-tracker sub-toggles
+                // only filter the direct recs below.
+                if (!preferences.includeTrackerRecommendations.get()) return@launch
+                val contexts = fetchMediaContexts(tracks)
+                val streams = preferences.enabledStreams(trackerManager)
+                contexts.forEach { (trackerId, ctx) ->
+                    if (trackerId in streams.trackerIds) accumulator.add(ctx.recommendations)?.let { onUpdate(it) }
+                }
+                tasteCandidateFetcher.fetch(
+                    source = source,
+                    mediaContexts = contexts,
+                    sourceGenres = currentGenres,
+                    streams = streams,
+                    pushResults = { candidates -> accumulator.add(candidates)?.let { onUpdate(it) } },
+                )
+            }
+            launch {
+                fetcher.fetch(
+                    title = manga.title,
+                    skipTrackerIds = handledTrackerIds,
+                    pushResults = { candidates -> accumulator.add(candidates)?.let { onUpdate(it) } },
+                )
+            }
+        }
+
+        return accumulator.snapshot()
+    }
+
+    /** A tracker that errors or times out is dropped from the map, so its injection just doesn't run. */
+    private suspend fun fetchMediaContexts(tracks: List<Track>): Map<Long, TrackerRecommendations.MediaContext> =
+        coroutineScope {
+            tracks
+                .mapNotNull { track ->
+                    providers.forTracker(track.trackerId)?.let {
+                        track to
+                            it
+                    }
+                }
+                .map { (track, provider) ->
+                    async {
+                        cappedRecommendationCall({ "Media context fetch failed (${provider.trackerName})" }) {
+                            provider.getMediaContext(track.remoteId)
+                        }?.let { track.trackerId to it }
+                    }
+                }
+                .awaitAll()
+                .filterNotNull()
+                .toMap()
+        }
+
+    /**
+     * Mutex-guarded dedup + agreement bookkeeping shared by both streams. [add] returns a fresh
+     * snapshot when it accepted at least one new candidate, else null (nothing changed).
+     */
+    private class Accumulator(manga: SManga) {
+        private val mutex = Mutex()
+        private val accumulated = LinkedHashSet<RelatedMangaCandidate>()
+        private val seenTitleKeys = HashSet<String>()
+        private val agreementByKey = HashMap<String, Int>()
+        private val selfUrl = manga.url
+
+        init {
+            // Never recommend the manga back to itself.
+            TitleNormalizer.key(manga.title)?.let { seenTitleKeys += it }
+        }
+
+        suspend fun add(candidates: List<RelatedMangaCandidate>): RelatedPool? =
+            mutex.withLock {
+                var added = false
+                // Count each title key at most once per push, not once per candidate: a stream that
+                // lists the same series twice in one batch (e.g. MangaUpdates' recommendations +
+                // categoryRecommendations) must not manufacture cross-source agreement the ranker rewards.
+                val batchKeys = HashSet<String>()
+                for (candidate in candidates) {
+                    if (candidate.manga.url == selfUrl) continue
+                    val keys = candidate.titleKeys()
+                    if (keys.isEmpty()) continue
+                    batchKeys += keys
+                    if (keys.any { it in seenTitleKeys }) continue
+                    if (!accumulated.add(candidate)) continue // url already present
+                    seenTitleKeys += keys
+                    added = true
+                }
+                batchKeys.forEach { agreementByKey.merge(it, 1, Int::plus) }
+                if (added) poolSnapshot() else null
+            }
+
+        suspend fun snapshot(): RelatedPool = mutex.withLock { poolSnapshot() }
+
+        private fun poolSnapshot(): RelatedPool {
+            val agreementByUrl = accumulated.associate { c ->
+                c.manga.url to (c.titleKeys().maxOfOrNull { agreementByKey[it] ?: 1 } ?: 1)
+            }
+            return RelatedPool(accumulated.toList(), agreementByUrl)
+        }
+    }
+}

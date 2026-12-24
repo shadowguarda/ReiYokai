@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💡 Feature idea
+    url: https://github.com/unseensnick/Reikai/discussions/new?category=ideas
+    about: Suggest a feature in Ideas so it can be talked through before it becomes an issue.
+  - name: 🙏 Question / how do I...?
+    url: https://github.com/unseensnick/Reikai/discussions/new?category=q-a
+    about: Ask in Q&A. Check the pinned FAQ first.
+  - name: ❌ Help with Extensions
+    url: https://reikai.app/docs/faq/browse/extensions
+    about: For third-party extension questions/issues (out of scope here).
+  - name: 📖 Documentation
+    url: https://reikai.app/
+    about: Guides, troubleshooting and the FAQ, including the parts inherited from Mihon.

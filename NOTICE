@@ -1,0 +1,36 @@
+ReiYokai — Unified Manga & Light Novel Reader for Android
+Copyright © 2026 shadowguarda
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE)
+and includes work derived from and attributed to the following open-source projects:
+
+- Mihon (https://github.com/mihonapp/mihon)
+  Copyright © 2024 Mihon Open Source Project
+  Apache License 2.0 — Core Android reader architecture and base.
+
+- Reikai (https://github.com/unseensnick/Reikai)
+  Copyright © 2026 unseensnick
+  Apache License 2.0 — Primary unified manga + light novel codebase, multi-source
+  grouping/merging, taste-profile recommendations, Cloudflare proxy integration,
+  and LNReader/Tsundoku/IReader novel host.
+
+- Yōkai (https://github.com/null2264/yokai)
+  Copyright © null2264 and contributors
+  Apache License 2.0 — J2K-lineage library polish, dynamic homescreen shortcuts
+  reference, cover-color theming, category hopper, and dynamic grouping patterns.
+
+- Tachiyomi / TachiyomiJ2K (https://github.com/tachiyomiorg, https://github.com/Jays2Kings/tachiyomiJ2K)
+  Copyright © 2015 Javier Tomás and contributors
+  Apache License 2.0 — Foundational reader and single-list library lineage.
+
+- Komikku (https://github.com/komikku-app/komikku)
+  Related-titles carousel, edit info, auto webtoon mode, saved searches, and feed tab.
+
+- LNReader (https://github.com/LNReader/lnreader)
+  Light-novel JavaScript plugin format.
+
+- Tsundoku (https://github.com/tsundoku-otaku/tsundoku)
+  Native novel reader pipeline and novel extension app support.
+
+- IReader (https://github.com/IReaderorg/IReader)
+  Novel extension source API integration.

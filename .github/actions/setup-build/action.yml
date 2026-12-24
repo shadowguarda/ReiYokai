@@ -1,0 +1,42 @@
+name: Set up the Gradle build
+description: >
+  JDK, Gradle and the runner's Gradle properties, shared by every workflow that runs ./gradlew.
+  Checkout is NOT included: GitHub can only resolve a local action once the repo is on disk, so
+  each caller checks out first and then uses this.
+
+inputs:
+  cache-read-only:
+    description: >
+      Leave true to read the Gradle cache without writing it. Set false on a workflow that runs
+      from a long-lived branch, so that branch keeps its own dependencies and build-cache entries
+      warm instead of restoring whatever the default branch last wrote.
+    required: false
+    default: 'true'
+  cache-encryption-key:
+    description: >
+      Base64 AES key the Gradle action encrypts cached configuration-cache data with. A composite
+      action cannot read secrets itself, so each caller passes GRADLE_ENCRYPTION_KEY. Left empty the
+      build still runs, the action just declines to save that half of the cache.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Set up JDK
+      uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+      with:
+        java-version-file: .github/.java-version
+        distribution: temurin
+
+    - name: Set up Gradle
+      uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      with:
+        cache-read-only: ${{ inputs.cache-read-only }}
+        cache-encryption-key: ${{ inputs.cache-encryption-key }}
+
+    - name: Copy CI gradle.properties
+      shell: bash
+      run: |
+        mkdir -p ~/.gradle
+        cp .github/runner-files/ci-gradle.properties ~/.gradle/gradle.properties
