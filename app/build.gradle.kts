@@ -255,6 +255,9 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
+    // Source-backed blur and refraction glass (Apache-2.0, Chris Banes / Haze).
+    implementation(libs.haze.core)
+    implementation(libs.haze.glass)
     // RK --> icon modules moved from the top of the block into the Compose group
     implementation(projects.icons.customMaterialSymbols)
     implementation(projects.icons.materialSymbols)
