@@ -70,6 +70,7 @@ ReiYokai stands on the work of these open-source projects (see also [NOTICE](NOT
 - **[Yōkai](https://github.com/null2264/yokai)** — TachiyomiJ2K-lineage UI, library ergonomics, and dynamic shortcuts reference.
 - **[Tachiyomi](https://github.com/tachiyomiorg)** & **[TachiyomiJ2K](https://github.com/Jays2Kings/tachiyomiJ2K)** — Original reader & single-list library lineage.
 - **[Komikku](https://github.com/komikku-app/komikku)** — Related-titles carousel, edit info, auto webtoon mode, saved searches, and feed tab.
+- **[Haze](https://github.com/chrisbanes/haze)** — Apache-2.0 Compose blur and refraction glass renderer used for source-backed floating navigation glass.
 - **[LNReader](https://github.com/LNReader/lnreader)**, **[Tsundoku](https://github.com/tsundoku-otaku/tsundoku)**, and **[IReader](https://github.com/IReaderorg/IReader)** — Light-novel plugin format & extension integrations.
 
 ---
