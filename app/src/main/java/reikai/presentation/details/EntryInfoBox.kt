@@ -4,13 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -25,44 +25,44 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import mihon.app.di.appGraph
+import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.request.ImageRequest
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.manga.components.DotSeparatorText
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import exh.debug.LocalCoverImagesHidden
+import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Person
 import mihon.icons.materialsymbols.roundedfilled.Brush
 import reikai.data.coil.withCoverFallbacks
+import reikai.domain.novel.model.asNovelCover
 import reikai.domain.novel.model.Novel
 import reikai.domain.novel.model.NovelCover
-import reikai.domain.novel.model.asNovelCover
 import reikai.presentation.browse.components.MissingSourceIcon
 import reikai.presentation.components.entryStatusIcon
-import reikai.presentation.theme.supportsNativeBlur
-import tachiyomi.presentation.core.util.collectAsState
 import reikai.presentation.components.entryStatusRes
+import reikai.presentation.theme.supportsNativeBlur
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.clickableNoIndication
+import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 /**
@@ -138,7 +138,8 @@ fun EntryInfoBox(
     onBrowseSource: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val reduceEffects by remember { LocalContext.current.appGraph.uiPreferences.reduceEffects }.collectAsState()
+    val context = LocalContext.current
+    val reduceEffects by remember(context) { context.appGraph.uiPreferences.reduceEffects }.collectAsState()
     Box(modifier = modifier) {
         val backdropGradientColors = listOf(
             Color.Transparent,
@@ -147,7 +148,7 @@ fun EntryInfoBox(
         // The backdrop is the cover image too, so hiding covers from the debug menu drops it.
         if (!LocalCoverImagesHidden.current) {
             AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
+                model = ImageRequest.Builder(context)
                     .data(header.cover)
                     .crossfade(true)
                     .build(),
