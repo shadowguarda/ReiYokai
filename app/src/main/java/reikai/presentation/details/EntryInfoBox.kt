@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import mihon.app.di.appGraph
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -54,6 +55,8 @@ import reikai.domain.novel.model.NovelCover
 import reikai.domain.novel.model.asNovelCover
 import reikai.presentation.browse.components.MissingSourceIcon
 import reikai.presentation.components.entryStatusIcon
+import reikai.presentation.theme.supportsNativeBlur
+import tachiyomi.presentation.core.util.collectAsState
 import reikai.presentation.components.entryStatusRes
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
@@ -135,6 +138,7 @@ fun EntryInfoBox(
     onBrowseSource: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val reduceEffects by remember { LocalContext.current.appGraph.uiPreferences.reduceEffects }.collectAsState()
     Box(modifier = modifier) {
         val backdropGradientColors = listOf(
             Color.Transparent,
@@ -155,7 +159,7 @@ fun EntryInfoBox(
                         drawContent()
                         drawRect(brush = Brush.verticalGradient(colors = backdropGradientColors))
                     }
-                    .blur(4.dp)
+                    .then(if (supportsNativeBlur() && !reduceEffects) Modifier.blur(4.dp) else Modifier)
                     .alpha(0.2f),
             )
         }
