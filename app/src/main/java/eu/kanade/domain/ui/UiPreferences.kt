@@ -41,7 +41,10 @@ class UiPreferences(
 
     val themeDarkAmoled: Preference<Boolean> = preferenceStore.getBoolean("pref_theme_dark_amoled_key", true)
 
-    val accentPalette: Preference<AccentPalette> = preferenceStore.getEnum("pref_accent_palette", AccentPalette.ELECTRIC_PURPLE_CYAN)
+    val accentPalette: Preference<AccentPalette> = preferenceStore.getEnum(
+        "pref_accent_palette",
+        AccentPalette.ELECTRIC_PURPLE_CYAN,
+    )
 
     val relativeTime: Preference<Boolean> = preferenceStore.getBoolean("relative_time_v2", true)
 
