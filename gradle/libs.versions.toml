@@ -55,7 +55,6 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.8.0"
 kotlinx-serialization = "1.12.0"
 ktlint = "1.8.0"
-haze = "2.3.0"
 leakCanary = "2.14"
 logcat = "0.4"
 markdown = "0.46.0"
@@ -88,8 +87,6 @@ xmlutil = "1.0.2"
 
 [libraries]
 aboutLibraries-compose = { module = "com.mikepenz:aboutlibraries-compose-m3", version.ref = "aboutLibraries" }
-haze-core = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
-haze-glass = { module = "dev.chrisbanes.haze:haze-glass", version.ref = "haze" }
 android-desugar = { module = "com.android.tools:desugar_jdk_libs", version.ref = "android-desugar" }
 android-gradle = { module = "com.android.tools.build:gradle", version.ref = "android-gradle" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity-compose" }

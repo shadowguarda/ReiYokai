@@ -13,6 +13,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
@@ -35,9 +36,11 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
-import reikai.presentation.glass.glassPalette
 
 private val MoreCardShape = RoundedCornerShape(20.dp)
+private val MoreCardColor = Color(0xFF141418)
+private val MoreCardBorder = Color.White.copy(alpha = 0.11f)
+private val MoreDivider = Color.White.copy(alpha = 0.07f)
 
 @Composable
 fun MoreScreen(
@@ -175,13 +178,11 @@ fun MoreScreen(
 
 @Composable
 private fun MoreGlassGroup(content: @Composable ColumnScope.() -> Unit) {
-    val glass = glassPalette()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MoreCardShape,
-        color = glass.surface,
-        contentColor = glass.content,
-        border = androidx.compose.foundation.BorderStroke(1.dp, glass.border),
+        color = MoreCardColor,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MoreCardBorder),
         shadowElevation = 2.dp,
     ) {
         Column(content = content)
@@ -192,7 +193,7 @@ private fun MoreGlassGroup(content: @Composable ColumnScope.() -> Unit) {
 private fun MoreGroupDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 16.dp),
-        color = glassPalette().divider,
+        color = MoreDivider,
         thickness = 0.7.dp,
     )
 }

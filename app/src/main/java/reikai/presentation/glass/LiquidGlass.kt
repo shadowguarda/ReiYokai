@@ -2,69 +2,33 @@ package reikai.presentation.glass
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.glass.GlassStyle
-import dev.chrisbanes.haze.glass.hazeGlass
 
 /**
- * A source-backed optical glass surface when [hazeState] is available, with a
- * layered tint/specular fallback otherwise. Haze handles platform capability and
- * renderer fallback; the local rim keeps the app's visual language consistent.
+ * Layered translucent surface with a top sheen and a hairline rim. Gradients only, no backdrop blur,
+ * so it costs no more than a flat fill. [fill] overrides the default tint where content sits behind.
  */
 @Composable
-fun Modifier.liquidGlass(
-    shape: Shape,
-    fill: Color? = null,
-    hazeState: HazeState? = null,
-): Modifier {
-    val palette = glassPalette()
-    val tint = fill ?: palette.surface
-    val glassShape = shape as? RoundedCornerShape ?: RoundedCornerShape(24.dp)
-
-    val material = if (hazeState != null) {
-        Modifier.hazeGlass(
-            input = HazeInput.Sources(hazeState),
-            style = GlassStyle.regular.then {
-                tint(tint)
-                shape(glassShape)
-            },
-        )
-    } else {
-        Modifier.background(tint)
-    }
-
+@ReadOnlyComposable
+fun Modifier.liquidGlass(shape: Shape, fill: Color? = null): Modifier {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.surface.luminance() < 0.5f
+    val base = fill ?: if (dark) DarkGlass else scheme.surfaceContainer
+    val rim = if (dark) Color.White else scheme.outline
     return this
         .clip(shape)
-        .then(material)
-        .background(
-            Brush.linearGradient(
-                colors = listOf(
-                    palette.sheen,
-                    palette.sheen.copy(alpha = palette.sheen.alpha * 0.24f),
-                    Color.Transparent,
-                    palette.shadow.copy(alpha = palette.shadow.alpha * 0.12f),
-                ),
-            ),
-        )
-        .border(width = 1.dp, color = palette.border, shape = shape)
-        .border(
-            width = 0.55.dp,
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    palette.borderHighlight,
-                    palette.border.copy(alpha = palette.border.alpha * 0.68f),
-                    Color.Transparent,
-                ),
-            ),
-            shape = shape,
-        )
+        .background(base)
+        .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.07f), 0.45f to Color.Transparent))
+        .border(1.dp, Brush.verticalGradient(listOf(rim.copy(alpha = 0.18f), rim.copy(alpha = 0.12f))), shape)
 }
+
+private val DarkGlass = Color(0xFF0D0D14).copy(alpha = 0.72f)
