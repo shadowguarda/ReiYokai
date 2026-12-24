@@ -8,22 +8,43 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.hazeGlass
 
 /**
- * Lightweight optical-glass fallback.
- *
- * This deliberately does not pretend to be a backdrop blur: Compose's ordinary
- * draw modifier cannot sample sibling content behind a composable. It provides
- * layered tint, a directional specular wash and a dual rim without allocating
- * per-frame bitmaps or forcing expensive RenderEffect passes on low-memory devices.
+ * A source-backed optical glass surface when [hazeState] is available, with a
+ * layered tint/specular fallback otherwise. Haze handles platform capability and
+ * renderer fallback; the local rim keeps the app's visual language consistent.
  */
 @Composable
-fun Modifier.liquidGlass(shape: Shape, fill: Color? = null): Modifier {
+fun Modifier.liquidGlass(
+    shape: Shape,
+    fill: Color? = null,
+    hazeState: HazeState? = null,
+): Modifier {
     val palette = glassPalette()
+    val tint = fill ?: palette.surface
+    val glassShape = shape as? RoundedCornerShape ?: RoundedCornerShape(24.dp)
+
+    val material = if (hazeState != null) {
+        Modifier.hazeGlass(
+            input = HazeInput.Sources(hazeState),
+            style = GlassStyle.regular.then {
+                tint(tint)
+                shape(glassShape)
+            },
+        )
+    } else {
+        Modifier.background(tint)
+    }
+
     return this
         .clip(shape)
-        .background(fill ?: palette.surface)
+        .then(material)
         .background(
             Brush.linearGradient(
                 colors = listOf(
@@ -34,13 +55,7 @@ fun Modifier.liquidGlass(shape: Shape, fill: Color? = null): Modifier {
                 ),
             ),
         )
-        // Outer low-contrast rim.
-        .border(
-            width = 1.dp,
-            color = palette.border,
-            shape = shape,
-        )
-        // Inner top-left specular edge. A second inset rim creates optical depth.
+        .border(width = 1.dp, color = palette.border, shape = shape)
         .border(
             width = 0.55.dp,
             brush = Brush.linearGradient(
