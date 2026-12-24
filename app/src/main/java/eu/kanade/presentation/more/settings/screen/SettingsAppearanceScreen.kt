@@ -63,7 +63,6 @@ object SettingsAppearanceScreen : SearchableSettings {
 
         val appThemePref = uiPreferences.appTheme
         val appTheme by appThemePref.collectAsState()
-        val accentPalette by uiPreferences.accentPalette.collectAsState()
 
         val amoledPref = uiPreferences.themeDarkAmoled
         val amoled by amoledPref.collectAsState()
@@ -132,7 +131,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.reduceEffects,
-                    title = stringResource(MR.strings.pref_reduce_effects),
+                    title = "Performance mode / reduced blur",
                     subtitle = stringResource(MR.strings.pref_reduce_effects_summary),
                 ),
                 // RK <--
