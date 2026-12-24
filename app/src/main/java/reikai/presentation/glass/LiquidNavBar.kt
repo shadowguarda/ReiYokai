@@ -66,6 +66,7 @@ fun LiquidNavBar(
     selectedIndex: Int,
     reduceEffects: Boolean,
     modifier: Modifier = Modifier,
+    selectedContentType: ContentType = ContentType.ALL,
     onModeSelected: ((ContentType) -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -185,6 +186,11 @@ fun LiquidNavBar(
                                 text = label,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
+                        },
+                        trailingIcon = {
+                            if (type == selectedContentType) {
+                                Text("✓", color = MaterialTheme.colorScheme.primary)
+                            }
                         },
                         onClick = {
                             menuExpanded = false
