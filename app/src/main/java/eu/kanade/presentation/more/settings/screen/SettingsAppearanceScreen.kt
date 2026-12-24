@@ -13,6 +13,8 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.materialkolor.PaletteStyle
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.AccentPalette
+import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.TimeFormat
@@ -92,6 +94,20 @@ object SettingsAppearanceScreen : SearchableSettings {
                         )
                     }
                 },
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.accentPalette,
+                    entries = mapOf(
+                        AccentPalette.ELECTRIC_PURPLE_CYAN to "Electric Purple / Cyan",
+                        AccentPalette.CRIMSON_RED to "Crimson Red",
+                        AccentPalette.DYNAMIC_MATERIAL_YOU to "Dynamic Material You",
+                    ),
+                    title = "Accent palette",
+                    visible = appTheme == AppTheme.LIQUID_GLASS,
+                    onValueChanged = {
+                        (context as? Activity)?.let { ActivityCompat.recreate(it) }
+                        true
+                    },
+                ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = amoledPref,
                     title = stringResource(MR.strings.pref_dark_theme_pure_black),
@@ -115,7 +131,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.reduceEffects,
-                    title = stringResource(MR.strings.pref_reduce_effects),
+                    title = "Performance mode / reduced blur",
                     subtitle = stringResource(MR.strings.pref_reduce_effects_summary),
                 ),
                 // RK <--
