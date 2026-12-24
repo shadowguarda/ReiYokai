@@ -71,6 +71,7 @@ fun LiquidNavBar(
     content: @Composable RowScope.() -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     val target = selectedIndex.coerceAtLeast(0).toFloat()
     val lead by animateFloatAsState(
         targetValue = target,
@@ -194,6 +195,7 @@ fun LiquidNavBar(
                         },
                         onClick = {
                             menuExpanded = false
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onModeSelected?.invoke(type)
                         },
                     )
