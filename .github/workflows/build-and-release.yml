@@ -45,8 +45,10 @@ jobs:
         shell: bash
         run: |
           SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          yes | "$SDKMANAGER" --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
+          set -o pipefail
+          "$SDKMANAGER" --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Cache & set up Gradle
         uses: gradle/actions/setup-gradle@v4
